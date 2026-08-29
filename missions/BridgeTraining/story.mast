@@ -12,3 +12,43 @@ tsn = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "
 
     shared target_dummy = to_id(npc_spawn(500, 0, -500, "Training Target", "tsn, target", "starbase_civil", "behav_station"))
     shared helm_waypoint = Vec3(0, 0, -2000)
+
+=== helm_training_loop
+    shared helm_last_occupant = 0
+    while True:
+        await delay_sim(1)
+        occupants = to_object_list(role("helm"))
+        current = occupants[0].id if len(occupants) > 0 else 0
+
+        if current != 0 and current != helm_last_occupant:
+            helm_last_occupant = current
+            client_id = current
+            comms_message("Welcome to Helm, cadet. You steer the ship. First, turn to a new heading using the helm controls.", instructor, sbs.get_ship_of_client(client_id), title="Training: Helm", face=get_face(instructor))
+            comms_broadcast(client_id, "Step 1 of 2: Turn to a new heading.", color="#0ff")
+
+            obj = objective_add(sbs.get_ship_of_client(client_id), helm_objective_heading, client_id=client_id)
+
+        if current == 0 and helm_last_occupant != 0:
+            helm_last_occupant = 0
+
+=== helm_objective_heading
+==enter
+    starting_heading = to_object(OBJECTIVE_AGENT_ID).heading
+==test
+    ship = to_object(OBJECTIVE_AGENT_ID)
+    yield success if ship is None
+    if abs(ship.heading - starting_heading) > 5:
+        client_id = OBJECTIVE.client_id
+        comms_broadcast(client_id, "Step 2 of 2: Fly to the marked waypoint.", color="#0ff")
+        objective_add(OBJECTIVE_AGENT_ID, helm_objective_waypoint, client_id=client_id)
+        yield success
+==leave
+    pass
+=== helm_objective_waypoint
+==test
+    ship = to_object(OBJECTIVE_AGENT_ID)
+    yield success if ship is None
+    if not distance_point_greater(OBJECTIVE_AGENT_ID, helm_waypoint, 500):
+        client_id = OBJECTIVE.client_id
+        comms_broadcast(client_id, "Helm training complete! Well done.", color="#0f0")
+        yield success
