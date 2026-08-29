@@ -92,3 +92,30 @@ tsn = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "
         client_id = OBJECTIVE.client_id
         comms_broadcast(client_id, "Weapons training complete! Well done.", color="#0f0")
         yield success
+
+=== science_training_loop
+    shared science_last_occupant = 0
+    while True:
+        await delay_sim(1)
+        occupants = to_object_list(role("science"))
+        current = occupants[0].id if len(occupants) > 0 else 0
+
+        if current != 0 and current != science_last_occupant:
+            science_last_occupant = current
+            client_id = current
+            comms_message("Welcome to Science, cadet. You gather intel. Select the training target and scan it.", instructor, sbs.get_ship_of_client(client_id), title="Training: Science", face=get_face(instructor))
+            comms_broadcast(client_id, "Step 1 of 1: Scan the training target.", color="#0ff")
+
+            objective_add(sbs.get_ship_of_client(client_id), science_objective_scan, client_id=client_id)
+
+        if current == 0 and science_last_occupant != 0:
+            science_last_occupant = 0
+
+=== science_objective_scan
+==test
+    dummy = to_object(target_dummy)
+    yield success if dummy is None
+    if science_is_known(OBJECTIVE_AGENT_ID, target_dummy):
+        client_id = OBJECTIVE.client_id
+        comms_broadcast(client_id, "Science training complete! Well done.", color="#0f0")
+        yield success
