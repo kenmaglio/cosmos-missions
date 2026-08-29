@@ -2,6 +2,15 @@
 
 Mission scripts for **Artemis Cosmos** (a variant of Artemis Spaceship Bridge Simulator), built on the **sbs_utils** framework.
 
+## Do not guess at MAST/mission content — CRITICAL
+
+Never write `story.mast`, `story.json`, or `description.yaml` content from memory, from a doc-summary tool's paraphrase, or from what "seems right" by analogy to other frameworks. This install ships real, working, currently-listed missions at `C:\Games\Cosmos\data\missions\` — **`SecretMeeting\`, `WalkTheLine\`, and `LegendaryMissions\`** are full source, not compiled — plus a `model-description_file.yaml.txt` template. Before writing or fixing any mission file:
+
+1. **Grep/read the real files first.** e.g. `Grep` for a function name (`spawn_players`, `game_end_condition_add`, `prefab_fleet_raider`, ...) across `data/missions/WalkTheLine/story.mast` or `SecretMeeting/story.mast` to see exactly how it's really called, with what arguments, in what surrounding structure — not the doc site's summary of it.
+2. **Copy real structure, don't reconstruct it from a description.** `story.json`'s `mastlib` list, the `@map/label "Title"` line format, the `metadata:` fenced-yaml block, side setup, media labels — all of it should be based on an actual working file, adapted, not rebuilt from a paraphrase.
+3. **The docs site (fetched via WebFetch) has already been shown to be unreliable here** — it produced a `description.yaml` key that doesn't exist (`Visible` + `Mission Name` instead of the real `Visible Mission Name`) and caused a server crash. Treat anything pulled from that site as a lead to verify against the real local mission files, not as ground truth on its own.
+4. **When something doesn't work, don't theorize — diff against a working example.** The fastest way to find what's wrong with a mission file is almost always to compare it line-by-line against `SecretMeeting` or `WalkTheLine`'s equivalent file, not to guess what might be different.
+
 Full reference docs: https://artemis-sbs.github.io/sbs_utils/ — don't re-read the whole site each session; the summary below covers what's needed for day-to-day mission work. Fetch a specific sub-page only when a task needs detail this file doesn't have (e.g. GUI layout, AI brain trees, AMD map format, quests, turrets — see the site nav for the full topic list under "Build a Mission" and "Learn MAST").
 
 ## What sbs_utils is
@@ -70,9 +79,10 @@ Gui.client_start_page_class(MyStoryPage)
 `story.json`:
 ```json
 {
-    "sbslib": ["artemis-sbs.sbs_utils.v1.4.0.sbslib"]
+    "sbslib": ["artemis-sbs.sbs_utils.v1.3.0.sbslib"]
 }
 ```
+This bare form only works if `story.mast` uses nothing but core sbs_utils. In practice, most useful mission-building blocks — `spawn_players`, `docking_standard_player_station`, `prefab_fleet_raider`, and most other prefabs — live in the **LegendaryMissions mastlib add-ons**, not bare sbs_utils, and calling them without declaring the right `mastlib` entries will fail. `SecretMeeting`/`WalkTheLine`'s real `story.json` (see `C:\Games\Cosmos\data\missions\WalkTheLine\story.json`) declares ~18 `mastlib` entries plus a `resources.media` block — copy that real list rather than guessing which subset you need.
 
 `description.yaml`:
 ```yaml
@@ -121,11 +131,15 @@ This repo is a **separate source checkout**, not the live Cosmos `missions/` fol
   ```
 - The `.sbslib` library file itself is **not** stored in this repo — it lives in the Cosmos install's own `__lib__/` folder, shared across all missions there.
 
-## Line endings matter — CRITICAL
+## `description.yaml` can crash the server natively — CRITICAL
 
-`description.yaml` is read by Cosmos's native mission-browser code (not the Python/sbs_utils layer), and that parser appears to require **CRLF** line endings. A `description.yaml` with plain LF endings **crashes the server outright** (native access violation, `0xc0000005`, on server launch — not a catchable Python error, no log entry, nothing in `debug.log`) as soon as the file is present in `data/missions/`, even before the mission is selected. This is confirmed via bisection: an otherwise byte-identical file with LF endings crashed the server every time; the same content with CRLF launched fine.
+`description.yaml` is read by Cosmos's native mission-browser code (not the Python/sbs_utils layer), and that reader is fragile: a bad file **crashes the server outright** (native access violation, `0xc0000005`, on server launch — not a catchable Python error, no log entry, nothing in `debug.log`) as soon as the file is present in `data/missions/`, even before the mission is selected.
 
-Root cause: files written by an editor/tool (including Claude Code's own file-writing tools) default to LF, and this repo's working tree only gets converted to CRLF on an actual `git checkout` — direct writes bypass that. A `.gitattributes` (`* text=auto eol=crlf`) is in place so a fresh checkout normalizes correctly, but if you or Claude Code edit a mission file in place afterward, **verify it's still CRLF before deploying** (`file path/to/file` on the file — should say "with CRLF line terminators", not plain "ASCII text"). This has only been confirmed to crash for `description.yaml` specifically; `script.py`/`story.json`/`story.mast` are consumed by Python (which tolerates either), but they're kept CRLF too for consistency and because it's untested whether any of them are read by native code before Python takes over.
+Confirmed via bisection on `Basic Combat`, one variable at a time:
+- **Field length matters.** A `Description:` value of ~90-103 characters crashed the server reliably (both with and without hyphens in the text, ruling out a specific character). A ~46-61 character value (matching `SecretMeeting`/`WalkTheLine`'s real files) worked. **Keep `description.yaml` field values close to the length used in the real, shipped missions** — don't assume there's headroom.
+- **Line endings were NOT actually confirmed as a cause** — an earlier fix attempt changed both content and line endings at once (a methodology mistake: two variables, one test), which produced a false-positive "CRLF fixed it" conclusion. A later isolated test (our real content, CRLF, correct `Visible Mission Name` key) still crashed, disproving CRLF alone as sufficient. CRLF is still used throughout this repo (`.gitattributes` enforces it) because every real shipped mission file uses it and there's no reason to deviate, but treat it as a "match the working examples" convention, not a proven crash fix on its own.
+
+When authoring or editing `description.yaml`, diff it against `data/missions/SecretMeeting/description.yaml` or `WalkTheLine/description.yaml` (real, currently-working files) rather than assuming a value is safe.
 
 ## Open item — `sbs` CLI install
 

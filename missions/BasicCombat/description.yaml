@@ -1,7 +1,8 @@
+#Every mission should have this file included.  It describes the mission for the mission list screen of the server.
 format version: 1
 
-Category: Standard
-Category Priority: C
-Visible Mission Name: Basic Combat
-Description: Minimal player-vs-raiders scenario used to test the mission authoring and deploy pipeline.
+Category: Standard  # category for the mission; used for sorting and filtering the mission list
+Category Priority: C  # letter grade for the category; A grade categories appear at the top of the list
+Visible Mission Name: Basic Combat  # name of the mission as it appears in the mission list
+Description: Minimal raider combat scenario for pipeline testing.
 Keywords: test, minimal

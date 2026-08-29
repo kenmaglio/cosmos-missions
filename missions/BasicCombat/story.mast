@@ -1,14 +1,27 @@
-tsn    = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "color":"#07F"})
-raider = await prefab_spawn(prefab_side_generic, data={"key":"raider", "name":"Raider", "color":"#F00"})
+tsn = await prefab_spawn(prefab_side_generic, data={"key":"tsn"})
+side_set_display_name(tsn, "TSN")
+side_set_icon_color(tsn, "#07F")
+
+raider = await prefab_spawn(prefab_side_generic, data={"key":"raider", "name": "Raider", "color": "#F00", "desc":"Hostile Aliens"})
+
 side_set_relations(tsn, raider, sbs.DIPLOMACY.HOSTILE)
 
-@map/basic_combat
-"Basic Combat"
-"Destroy the Raiders before they destroy you."
+@media/music/default "Cosmos Default Music"
+@media/skybox/sky-bored-alice "borealis"
 
-await task_schedule(spawn_players)
+@map/basic_combat "Basic Combat"
+" Destroy the Raiders before they destroy you.
+metadata: ```
+Properties:
+    Player Ships: 'gui_int_slider("$text:int;low: 1.0;high:8.0;", var= "PLAYER_COUNT")'
+    Difficulty: 'gui_int_slider("$text:int;low: 1.0;high:11.0;", var= "DIFFICULTY")'
+```
 
-prefab_spawn(prefab_fleet_raider, {"race":"skaraan", "fleet_difficulty": 2, "START_X": 0, "START_Y": 0, "START_Z": -4000})
+    await task_schedule(spawn_players)
+    await task_schedule(docking_standard_player_station)
 
-game_end_condition_add(destroyed_all(role("__player__")), "Your ship was destroyed.", False)
-game_end_condition_add(destroyed_all(role("raider")), "All Raiders destroyed.", True)
+    fleet_pos = Vec3.rand_in_sphere(3000, 5000, False, True)
+    prefab_spawn(prefab_fleet_raider, {"race": "skaraan", "fleet_difficulty": DIFFICULTY, "START_X": fleet_pos.x, "START_Y": fleet_pos.y, "START_Z": fleet_pos.z})
+
+    game_end_condition_add(destroyed_all(role("__player__")), "Your ship was destroyed.", False)
+    game_end_condition_add(destroyed_all(role("raider")), "All Raiders destroyed.", True)
