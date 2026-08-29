@@ -12,7 +12,7 @@ Everything below is based on reading the real, shipped code — not the docs sit
 
 - Console detection and role-tagging: `data/missions/__lib__/artemis-sbs.LegendaryMissions.consoles.v1.3.0.mastlib` → `common_console_select.mast`, `standard_consoles.mast` (extracted and read directly).
 - Objectives system: `sbs_utils/procedural/objective.py` (`objective_add`, `Objective` class) — core sbs_utils, no add-on needed.
-- Custom console-screen panels: `sbs_utils/procedural/gui/tabbed_panel.py` (`gui_info_panel_add`) and `data/missions/__lib__/.../layout_widgets.mast` (`//gui/normal_helm`, `//gui/normal_weap`, `//gui/normal_sci` route labels, and a commented-out real example adding an "objectives" panel tab).
+- Comms delivery: `sbs_utils/procedural/comms.py` (`comms_message` — explicit sender/receiver, works from any task; `comms_broadcast` — pushes text into a specific client's own console log/`text_waterfall`, present on every console).
 - Console widget composition: `sbs_utils/procedural/gui/console.py` (`gui_console()` — confirms each console's native widget list, e.g. Helm = `2dview^helm_movement^throttle^shield_control^...`).
 - Distance-to-point win conditions: `data/missions/SecretMeeting/story.mast` (`distance_point_greater(...)`).
 - `story.json`'s required `mastlib` list: copied from `data/missions/WalkTheLine/story.json` (same list already proven necessary for `spawn_players`/console routing in `Basic Combat`).
@@ -27,8 +27,8 @@ One mission, `missions/BridgeTraining/`, with one shared player ship — Helm/We
 
 1. **Empty** — seat unstaffed, nothing tracked.
 2. **Welcome** — when the seat goes empty → occupied, an NPC "instructor" comms hail fires once to that client (real precedent: `enemy_taunt.mast`, `friendly_give_orders.mast` — NPC-initiated player messaging is an established pattern).
-3. **Step-by-step** — a custom "Training" tab is added to that console's info panel via `gui_info_panel_add()`, hooking into the real `//gui/normal_helm` / `//gui/normal_weap` / `//gui/normal_sci` route labels. It shows the current step's instructions live. In parallel, `objective_add()` builds a checklist for that trainee, advancing as they perform the actual action (not a "next" button).
-4. **Station complete** — objective checklist reaches 100%. A **personal** completion message shows to that trainee only (their console tab / a comms message) — nothing ends for anyone else at the console.
+3. **Step-by-step** — **revised during planning:** the originally-proposed custom "Training" tab via `gui_info_panel_add()` had no real precedent (every actual usage in the shipped game lives inside the library's own default console rendering — no mission adds its own panel). Rather than write unverified code for that, step instructions and progress are delivered via `comms_broadcast(client_id, text, color)`, landing directly in that client's own console log (`text_waterfall`, present on every console) — confirmed-real, no unverified GUI work. `objective_add()` still builds the backend checklist for that trainee, advancing as they perform the actual action (not a "next" button).
+4. **Station complete** — objective checklist reaches 100%. A **personal** completion message shows to that trainee only via `comms_broadcast` — nothing ends for anyone else at the console.
 5. **Reset on turnover** — when the seat empties and a *different* person sits down, back to step 2, fresh. (A same person's brief reconnect isn't distinguishable from "a different person" via role alone — the practical effect is anyone re-sitting a seat gets the walkthrough again, which is acceptable for a training tool.)
 
 ## Per-station content (MVP)
