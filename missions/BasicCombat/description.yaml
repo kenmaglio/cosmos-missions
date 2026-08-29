@@ -1,5 +1,7 @@
 format version: 1
+
 Category: Standard
-Visible
-Mission Name: Basic Combat
+Category Priority: C
+Visible Mission Name: Basic Combat
 Description: Minimal player-vs-raiders scenario used to test the mission authoring and deploy pipeline.
+Keywords: test, minimal

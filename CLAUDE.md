@@ -77,11 +77,14 @@ Gui.client_start_page_class(MyStoryPage)
 `description.yaml`:
 ```yaml
 format version: 1
+
 Category: Standard
-Visible
-Mission Name: My Mission
+Category Priority: C
+Visible Mission Name: My Mission
 Description: A short description.
+Keywords: some, tags
 ```
+`Visible Mission Name` is a single key — not a bare `Visible` flag plus a separate `Mission Name` key. Confirmed against this install's own `data/missions/model-description_file.yaml.txt` template and working missions (`SecretMeeting`, `WalkTheLine`) after `Basic Combat`'s first version (using the wrong two-key form) silently failed to appear in the mission browser at all — the malformed YAML made the loader skip the mission entirely, with no `mast.compile.log`/`mast.runtime.log` ever generated for it.
 
 ## The sbs_utils library itself
 
