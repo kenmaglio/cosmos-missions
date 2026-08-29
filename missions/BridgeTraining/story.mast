@@ -52,3 +52,43 @@ tsn = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "
         client_id = OBJECTIVE.client_id
         comms_broadcast(client_id, "Helm training complete! Well done.", color="#0f0")
         yield success
+
+=== weapons_training_loop
+    shared weapons_last_occupant = 0
+    while True:
+        await delay_sim(1)
+        occupants = to_object_list(role("weapons"))
+        current = occupants[0].id if len(occupants) > 0 else 0
+
+        if current != 0 and current != weapons_last_occupant:
+            weapons_last_occupant = current
+            client_id = current
+            comms_message("Welcome to Weapons, cadet. You defend the ship. Select the training target on your 2D view and open fire.", instructor, sbs.get_ship_of_client(client_id), title="Training: Weapons", face=get_face(instructor))
+            comms_broadcast(client_id, "Step 1 of 2: Hit the training target.", color="#0ff")
+
+            objective_add(sbs.get_ship_of_client(client_id), weapons_objective_hit, client_id=client_id)
+
+        if current == 0 and weapons_last_occupant != 0:
+            weapons_last_occupant = 0
+
+=== weapons_objective_hit
+==enter
+    starting_hull = to_blob(target_dummy).get("hull", 100)
+==test
+    dummy = to_object(target_dummy)
+    yield success if dummy is None
+    current_hull = to_blob(target_dummy).get("hull", 100)
+    if current_hull < starting_hull:
+        client_id = OBJECTIVE.client_id
+        comms_broadcast(client_id, "Step 2 of 2: Destroy the training target.", color="#0ff")
+        objective_add(OBJECTIVE_AGENT_ID, weapons_objective_destroy, client_id=client_id)
+        yield success
+==leave
+    pass
+=== weapons_objective_destroy
+==test
+    dummy = to_object(target_dummy)
+    if dummy is None:
+        client_id = OBJECTIVE.client_id
+        comms_broadcast(client_id, "Weapons training complete! Well done.", color="#0f0")
+        yield success
