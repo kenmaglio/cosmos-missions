@@ -1,0 +1,14 @@
+tsn    = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "color":"#07F"})
+raider = await prefab_spawn(prefab_side_generic, data={"key":"raider", "name":"Raider", "color":"#F00"})
+side_set_relations(tsn, raider, sbs.DIPLOMACY.HOSTILE)
+
+@map/basic_combat
+"Basic Combat"
+"Destroy the Raiders before they destroy you."
+
+await task_schedule(spawn_players)
+
+prefab_spawn(prefab_fleet_raider, {"race":"skaraan", "fleet_difficulty": 2, "START_X": 0, "START_Y": 0, "START_Z": -4000})
+
+game_end_condition_add(destroyed_all(role("__player__")), "Your ship was destroyed.", False)
+game_end_condition_add(destroyed_all(role("raider")), "All Raiders destroyed.", True)
