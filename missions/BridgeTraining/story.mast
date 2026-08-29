@@ -1,0 +1,14 @@
+shared instructor = lifeform_spawn("Training Instructor", random_terran(), "instructor")
+
+tsn = await prefab_spawn(prefab_side_generic, data={"key":"tsn", "name":"TSN", "color":"#07F"})
+
+@media/music/default "Cosmos Default Music"
+@media/skybox/sky-bored-alice "borealis"
+
+@map/bridge_training "Bridge Training"
+" Live walkthrough for Helm, Weapons, and Science. Sit at any station to begin.
+
+    await task_schedule(spawn_players)
+
+    shared target_dummy = to_id(npc_spawn(500, 0, -500, "Training Target", "tsn, target", "starbase_civil", "behav_station"))
+    shared helm_waypoint = Vec3(0, 0, -2000)
