@@ -121,6 +121,12 @@ This repo is a **separate source checkout**, not the live Cosmos `missions/` fol
   ```
 - The `.sbslib` library file itself is **not** stored in this repo — it lives in the Cosmos install's own `__lib__/` folder, shared across all missions there.
 
+## Line endings matter — CRITICAL
+
+`description.yaml` is read by Cosmos's native mission-browser code (not the Python/sbs_utils layer), and that parser appears to require **CRLF** line endings. A `description.yaml` with plain LF endings **crashes the server outright** (native access violation, `0xc0000005`, on server launch — not a catchable Python error, no log entry, nothing in `debug.log`) as soon as the file is present in `data/missions/`, even before the mission is selected. This is confirmed via bisection: an otherwise byte-identical file with LF endings crashed the server every time; the same content with CRLF launched fine.
+
+Root cause: files written by an editor/tool (including Claude Code's own file-writing tools) default to LF, and this repo's working tree only gets converted to CRLF on an actual `git checkout` — direct writes bypass that. A `.gitattributes` (`* text=auto eol=crlf`) is in place so a fresh checkout normalizes correctly, but if you or Claude Code edit a mission file in place afterward, **verify it's still CRLF before deploying** (`file path/to/file` on the file — should say "with CRLF line terminators", not plain "ASCII text"). This has only been confirmed to crash for `description.yaml` specifically; `script.py`/`story.json`/`story.mast` are consumed by Python (which tolerates either), but they're kept CRLF too for consistency and because it's untested whether any of them are read by native code before Python takes over.
+
 ## Open item — `sbs` CLI install
 
 Cosmos is installed locally, but the `sbs` CLI (`sbs create`, `sbs debug`, `sbs lint`, `sbs doctor`) is not set up yet. The docs site references it heavily but the pages fetched during setup (`tooling/`, `tooling/cli/`, `home/contributing/`) didn't surface an explicit pip install command — worth checking https://artemis-sbs.github.io/sbs_utils/tooling/cli/ directly in a browser (may need JS) or the sbs_utils GitHub releases/discussions for the actual install step. Once installed, `sbs doctor` verifies the setup (tools, libraries, mission health).
